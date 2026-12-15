@@ -1,0 +1,9 @@
+#ifndef FFTOCEAN_OCEANSCENE_H
+#define FFTOCEAN_OCEANSCENE_H
+
+
+class OceanScene {
+};
+
+
+#endif //FFTOCEAN_OCEANSCENE_H
