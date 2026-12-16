@@ -102,16 +102,31 @@ void main() {
     vec2 k = 2.0 * PI * n / u_patchSize;
     float kLength = length(k);
 
-    if(klength < 0.001)
+    if(kLength < 0.001)
     {
         imageStore(outputHeight, id , vec4(0.0));
         return;
     }
 
     float pFrequency = 22 * pow(pow(g, 2) / (u_windSpeed * u_fetch), 1.0/3.0);
-    float wFrequency = sqrt(g * klength);
+    float wFrequency = sqrt(g * kLength);
 
-    float S = jonswap(pfrequency, wfrequency);
+    float S = jonswap(pFrequency, wFrequency);
+
+    //apply wind direction
+    // D(O)
+    float c = max(dot(normalize(k), normalize(u_windDirection)), 0.0);
+    float D = c * c;
+
+
+    //conversion
+    float dOmegaDk = g / (2.0 * wFrequency);
+    float P = S * D * dOmegaDk / kLength;
+
+    float dk = TWO_PI / u_patchsize;
+    vec2 h0 = xi * sqrt(2.0 , p * dk * dk);
+
+    imageStore(outputheight, id , vec4(h0 , 0.0 , 0.0));
 
 
 
