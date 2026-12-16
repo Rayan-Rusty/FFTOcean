@@ -1,0 +1,118 @@
+#version 430
+#define PI 3.14159265359
+#define TWO_PI 6.28318530718
+#define g 9.81
+
+//first layout sets the size of a local work group
+//handled behind the scenes however
+//we dont need to adjust our shader if we make the local group larger
+layout(local_size_x = 16, local_size_y = 16) in;
+
+//defines the internal format of the image
+//we use a image2D instead of the texture sampler which gives us the ability to write to any pixel we want
+layout(rgba32f, binding = 0) uniform writeonly image2D outputHeight;
+
+uniform float u_time;
+uniform int u_N;
+
+
+uniform float u_windSpeed;
+uniform float u_fetch;
+uniform vec2 u_windDirection;
+//how big the gris is in the real world in meters
+uniform float u_patchSize;
+//resolution of my grid
+uniform int N;
+
+
+//hash it scrambles intergers into another integer
+//same input gives the same output so the ocean is always the same
+uint pcg(uint v)
+{
+    uint state = v * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+//turns that into float between 0 and 1
+//it runs thehash, stores the result back into a seed (inout)
+// divides by the biggest 32 bit number
+float rand(inout uint seed)
+{
+    seed = pcg(seed);
+    return float(seed) / 4294967295.0;
+}
+
+//starts from a seed unique to the texel
+//so that every texel gets different numbers, it then
+//draws two uniform numbersu1 and u2 and applies the box-muller transform
+vec2 gaussianPair(uvec2 id , uint N)
+{
+    uint seed = id.y * N + id.x;
+    float u1 = max(rand(seed) , 1e-6);
+    float u2 = rand(seed);
+    float r = sqrt(-2.0 * log(u1));
+    return vec2(r * cos(6.2831853 * u2),
+                r * sin(6.2831853 * u2));
+}
+
+
+float jonswap(float waveFrequency , float peakFrequency)
+{
+
+    float alpha =  0.076 * pow(pow(u_windSpeed, 2.0) / (u_fetch * g), 0.22 );
+    float gamma = 3.3;
+    float sigma = (waveFrequency <= peakFrequency) ? 0.07 : 0.09;
+
+
+    float r = exp(-pow((waveFrequency - peakFrequency), 2.0)
+                / (2.0 * pow(sigma, 2.0) * pow(peakFrequency, 2.0)));
+
+    return ((alpha * (pow(g , 2.0))/ pow(waveFrequency, 5.0)) * exp(- (5.0/4.0 * (pow(peakFrequency, 4.0) / pow(waveFrequency, 4.0)))) * pow(r,gamma));
+}
+
+
+void main() {
+
+    //JONSWAP (Joint North Sea Wave observation Project)
+    //complex number to store two numbers they form a copmex number whose length ends up being the
+    //amplitude and whos angle ends up being the phase
+    //after you scale it by sqrt(P(k))
+    //in this case that is A * sin(kx + wt + O)
+    //complex number (real part and imaginary part)
+    //h0(k) = 1 / sqrt(2) * (E_r + E_i) * sqrt(P(k))
+    //h0(k) = 1 / sqrt(2) * xi * sqrt(p(k))
+
+
+    // V = Wind speed
+    // F = Fetch
+    // g = 9.81
+
+    //imageStore( h0Tex, id, vec4(h0 , 0.0, 0.0));
+
+    //gl_GlobalInvocationID is the pixels
+    ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+    //(E_r + E_i)
+    vec2 xi = gaussianPair(uvec2(id), N);
+
+
+    //Center the grid so that indices run from -n / 2 to N/2
+    vec2 n = vec2(id) - float(N) * 0.5;
+
+    vec2 k = 2.0 * PI * n / u_patchSize;
+    float kLength = length(k);
+
+    if(klength < 0.001)
+    {
+        imageStore(outputHeight, id , vec4(0.0));
+        return;
+    }
+
+    float pFrequency = 22 * pow(pow(g, 2) / (u_windSpeed * u_fetch), 1.0/3.0);
+    float wFrequency = sqrt(g * klength);
+
+    float S = jonswap(pfrequency, wfrequency);
+
+
+
+}
