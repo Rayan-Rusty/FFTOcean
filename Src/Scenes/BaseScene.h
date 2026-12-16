@@ -3,6 +3,16 @@
 
 
 class BaseScene {
+public:
+
+    BaseScene() = default;
+    virtual ~BaseScene() = default;
+
+
+    virtual void Run(float dt) = 0;
+    virtual void Initialize() = 0;
+    virtual void Update(float dt) = 0;
+    virtual void Draw() const = 0;
 };
 
 
