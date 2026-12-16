@@ -7,6 +7,10 @@
 class OceanScene : public BaseScene
 {
 public:
+
+    OceanScene();
+    ~OceanScene() override;
+
     //main
     void Run(float dt) override;
     void Initialize() override;
@@ -16,28 +20,33 @@ public:
     //=========== compute shader Spectra ===========
     void InitSpectra();
     void updateSpectra(float dt);
+
+
+
     //=========== compute shader Spectra ===========
 
 
 private:
 
     //=========== variables in spectra ===========
-
+    float m_WindSpeed   = 10.0f;
+    float m_Fetch       = 10000.0f;
+    Vector2 m_WindDir  = { -1.0f, 0.0f };
+    float m_PatchSize   = 250.0f;
+    int   m_N           = m_Width;
 
     //=========== places of variables in memory ===========
-    int m_TimeLoc       {-1};
-    int m_GroupNLoc       {-1};
+    //int m_GroupNLoc                     {-1};
     //=========== places of variables in memory ===========
 
     //=========== Shader ===========
-    Shader       m_Shader       { 0 };
+    Shader       m_SpectrumShader       { 0 };
     //=========== Shader ===========
-    Camera3D     m_Camera       { 0 };
-    unsigned int m_TextureId    { 0 };
-    int          m_Width        { 512 };
-    int          m_Height       { 512 };
-    float m_ElapsedTime         { 0.0f };
-    int m_N                     { 0 };
+    Camera3D     m_Camera               { 0 };
+    unsigned int m_TextureId            { 0 };
+    int          m_Width                { 512 };
+    int          m_Height               { 512 };
+    float m_ElapsedTime                 { 0.0f };
 };
 
 

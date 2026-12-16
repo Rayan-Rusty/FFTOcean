@@ -12,8 +12,6 @@ layout(local_size_x = 16, local_size_y = 16) in;
 //we use a image2D instead of the texture sampler which gives us the ability to write to any pixel we want
 layout(rgba32f, binding = 0) uniform writeonly image2D outputHeight;
 
-uniform float u_time;
-uniform int u_N;
 
 
 uniform float u_windSpeed;
@@ -22,7 +20,7 @@ uniform vec2 u_windDirection;
 //how big the gris is in the real world in meters
 uniform float u_patchSize;
 //resolution of my grid
-uniform int N;
+uniform int u_N;
 
 
 //hash it scrambles intergers into another integer
@@ -68,7 +66,7 @@ float jonswap(float waveFrequency , float peakFrequency)
     float r = exp(-pow((waveFrequency - peakFrequency), 2.0)
                 / (2.0 * pow(sigma, 2.0) * pow(peakFrequency, 2.0)));
 
-    return ((alpha * (pow(g , 2.0))/ pow(waveFrequency, 5.0)) * exp(- (5.0/4.0 * (pow(peakFrequency, 4.0) / pow(waveFrequency, 4.0)))) * pow(r,gamma));
+    return ((alpha * (pow(g , 2.0))/ pow(waveFrequency, 5.0)) * exp(- (5.0/4.0 * (pow(peakFrequency, 4.0) / pow(waveFrequency, 4.0)))) * pow(gamma, r));
 }
 
 
@@ -93,11 +91,11 @@ void main() {
     //gl_GlobalInvocationID is the pixels
     ivec2 id = ivec2(gl_GlobalInvocationID.xy);
     //(E_r + E_i)
-    vec2 xi = gaussianPair(uvec2(id), N);
+    vec2 xi = gaussianPair(uvec2(id), u_N);
 
 
     //Center the grid so that indices run from -n / 2 to N/2
-    vec2 n = vec2(id) - float(N) * 0.5;
+    vec2 n = vec2(id) - float(u_N) * 0.5;
 
     vec2 k = 2.0 * PI * n / u_patchSize;
     float kLength = length(k);
@@ -108,10 +106,10 @@ void main() {
         return;
     }
 
-    float pFrequency = 22 * pow(pow(g, 2) / (u_windSpeed * u_fetch), 1.0/3.0);
+    float pFrequency = 22.0 * pow(pow(g, 2.0) / (u_windSpeed * u_fetch), 1.0/3.0);
     float wFrequency = sqrt(g * kLength);
 
-    float S = jonswap(pFrequency, wFrequency);
+    float S = jonswap(wFrequency, pFrequency);
 
     //apply wind direction
     // D(O)
@@ -123,10 +121,10 @@ void main() {
     float dOmegaDk = g / (2.0 * wFrequency);
     float P = S * D * dOmegaDk / kLength;
 
-    float dk = TWO_PI / u_patchsize;
-    vec2 h0 = xi * sqrt(2.0 , p * dk * dk);
+    float dk = TWO_PI / u_patchSize;
+    vec2 h0 = xi * sqrt(2.0 * P * dk * dk);
 
-    imageStore(outputheight, id , vec4(h0 , 0.0 , 0.0));
+    imageStore(outputHeight, id , vec4(h0 , 0.0 , 0.0));
 
 
 

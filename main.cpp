@@ -24,7 +24,7 @@ int main()
     SetTraceLogLevel(LOG_ALL);
 
 
-    InitWindow(screenWidth, screenHeight, "raylib Ocean Simulations Exercises");
+    InitWindow(screenWidth, screenHeight, "raylib Ocean Simulations");
 
     SetTargetFPS(60);               // Set our game to run at 60 frames-per-second
     //--------------------------------------------------------------------------------------
