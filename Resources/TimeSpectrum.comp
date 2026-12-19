@@ -1,5 +1,91 @@
-#version 100
+#version 430
+#define TWO_PI 6.28318530718
+#define g 9.81
+
+//first layout sets the size of a local work group
+//handled behind the scenes however
+//we dont need to adjust our shader if we make the local group larger
+layout(local_size_x = 16, local_size_y = 16) in;
+
+//defines the internal format of the image
+//we use a image2D instead of the texture sampler which gives us the ability to write to any pixel we want
+layout(rgba32f , binding = 0) uniform readonly image2D h0Tex;
+layout(rgba32f, binding = 1) uniform writeonly image2D outputHeight;
+
+
+
+uniform float u_time;
+uniform float u_patchSize;
+uniform int u_N;
+
+
+
+
+vec2 cnm(vec2 c1 , vec2 c2)
+{
+    vec2 value = vec2(c1.x * c2.x - c1.y * c2.y,
+                c1.x * c2.y + c1.y * c2.x);
+    return value;
+}
 
 void main() {
 
+    //eulers formula
+    //pull in the previous texture, read each pixel from it , multiple by time, apply ont he following texture
+
+    //e^it = cos(t) + i sin(t)
+    //h(k,t) = h0(k) * e^it
+    //h(k,t) = h0(k) *  (cos(t) + i sin(t)
+    //you can control time with aocnstant multiplying time with it
+    //Dispersion relation = sqrt(|k| * g
+
+
+
+    //Vec2 e = cos(phase , sin(phase)
+    //need ot make a functiont hat lultiplies oclplex values with each other
+
+
+    //get complex number
+    //get phase from waveFrequency * time
+    //eulers form onto thephase
+    //multiple complex number with time
+
+    ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+    if (id.x >= u_N || id.y >= u_N) return;
+    //Center the grid so that indices run from -n / 2 to N/2
+    vec2 n = vec2(id) - float(u_N) * 0.5;
+
+    vec2 k = TWO_PI * n / u_patchSize;
+    float kLength = length(k);
+    if(kLength < 0.001)
+    {
+        imageStore(outputHeight, id , vec4(0.0));
+        return;
+    }
+
+    float wFrequency = sqrt(g * kLength);
+    float phase = wFrequency * u_time;
+
+    vec2 e = vec2(cos(phase) , sin(phase));
+
+    //get complex numver
+    vec2 h0k = imageLoad(h0Tex, id).rg;
+
+    //first arrow done
+    vec2 h0kt = cnm(h0k , e);
+
+    // partner arrow same size, spinning the opposite way
+    // rotation backwards, flip the sign of sin
+    vec2 eConj = vec2(cos(phase), -sin(phase));
+    // find the mirrored texel (the wave travelling the other way)
+    ivec2 mid = ivec2((u_N - id.x) % u_N, (u_N - id.y) % u_N);
+    vec2 h0mk = imageLoad(h0Tex, mid).rg;
+    // flip the up/down part so its an exact mirror image
+    vec2 h0mkConj = vec2(h0mk.x, -h0mk.y);
+
+    // spin it backwards, then add both arrows together
+    vec2 partner = cnm(h0mkConj, eConj);
+    vec2 h = h0kt + partner;
+    //imageStore(outputHeight, id, vec4(abs(h)*50.0, 0.0, 1.0));
+    imageStore(outputHeight, id, vec4(h, 0.0, 0.0));
 }

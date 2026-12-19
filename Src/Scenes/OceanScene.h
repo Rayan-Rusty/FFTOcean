@@ -19,8 +19,11 @@ public:
 
     //=========== compute shader Spectra ===========
     void InitSpectra();
-    void updateSpectra(float dt);
+    void InitTimeSpectra();
+    void InitInverseFFT();
 
+    void UpdateTimeSpectra(float dt);
+    void UpdateInverseFFT(float dt);
 
 
     //=========== compute shader Spectra ===========
@@ -29,24 +32,28 @@ public:
 private:
 
     //=========== variables in spectra ===========
-    float m_WindSpeed   = 10.0f;
-    float m_Fetch       = 10000.0f;
-    Vector2 m_WindDir  = { -1.0f, 0.0f };
-    float m_PatchSize   = 250.0f;
-    int   m_N           = m_Width;
+    float m_WindSpeed                           { 10.0f };
+    float m_Fetch                               { 10000.0f };
+    Vector2 m_WindDir                           { -1.0f, 0.0f };
+    float m_PatchSize                           { 250.0f };
+    int   m_N                                   { m_Width };
 
     //=========== places of variables in memory ===========
     //int m_GroupNLoc                     {-1};
     //=========== places of variables in memory ===========
 
     //=========== Shader ===========
-    Shader       m_SpectrumShader       { 0 };
+    Shader       m_SpectrumShader               { 0 };
+    Shader       m_TimeSpectrumShader           { 0 };
+    Shader       m_InverseFFT                   { 0 };
     //=========== Shader ===========
-    Camera3D     m_Camera               { 0 };
-    unsigned int m_TextureId            { 0 };
-    int          m_Width                { 512 };
-    int          m_Height               { 512 };
-    float m_ElapsedTime                 { 0.0f };
+    Camera3D     m_Camera                       { 0 };
+    unsigned int m_TextureId                    { 0 };
+    unsigned int m_TextureTimeId                { 0 };
+    unsigned int m_TextureFFtId                 { 0 };
+    int          m_Width                        { 512 };
+    int          m_Height                       { 512 };
+    float m_ElapsedTime                         { 0.0f };
 };
 
 

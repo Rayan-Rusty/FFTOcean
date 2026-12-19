@@ -97,7 +97,7 @@ void main() {
     //Center the grid so that indices run from -n / 2 to N/2
     vec2 n = vec2(id) - float(u_N) * 0.5;
 
-    vec2 k = 2.0 * PI * n / u_patchSize;
+    vec2 k = TWO_PI * n / u_patchSize;
     float kLength = length(k);
 
     if(kLength < 0.001)
@@ -113,7 +113,9 @@ void main() {
 
     //apply wind direction
     // D(O)
-    float c = max(dot(normalize(k), normalize(u_windDirection)), 0.0);
+    //if you want water to go only into 1 direction you max clamp it with
+    //0.0
+    float c = dot(normalize(k), normalize(u_windDirection));
     float D = c * c;
 
 
@@ -124,7 +126,10 @@ void main() {
     float dk = TWO_PI / u_patchSize;
     vec2 h0 = xi * sqrt(2.0 * P * dk * dk);
 
-    imageStore(outputHeight, id , vec4(h0 , 0.0 , 0.0));
+    //image visible can be done with
+    //imageStore(outputHeight, id , vec4(abs(h0) * 50 , 0.0 , 1.0));
+
+    imageStore(outputHeight, id , vec4(h0, 0.0 , 0.0));
 
 
 

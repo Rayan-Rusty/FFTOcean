@@ -1,5 +1,72 @@
-#version 100
+#version 430
+#define TWO_PI 6.28318530718
+#define g 9.81
+#define SIZE 512
+#define LOG_SIZE 9
+//first layout sets the size of a local work group
+//handled behind the scenes however
+//we dont need to adjust our shader if we make the local group larger
+layout(local_size_x = SIZE, local_size_y = 1) in; //one group = one row
+
+//one image, read and write the fft happens in place
+layout(rgba32f , binding = 0) uniform image2D hTex;
+
+uniform int u_Direction; // 0 = horizontal , 1 = vertical
+shared vec2 buf[2][SIZE];
+
+
+vec2 cnm(vec2 c1 , vec2 c2)
+{
+    vec2 value = vec2(c1.x * c2.x - c1.y * c2.y,
+    c1.x * c2.y + c1.y * c2.x);
+    return value;
+}
 
 void main() {
+
+    //Twhich pixel does this fthread own?
+    //load it into buf[0] , then sync
+
+    // h(x,t) = SUM over k of h-(k,t) * e^(i k.x)
+
+    //inverse fft formula: the ecponent is + i and we dont divide by N , h-(k,t) is what i get from the time shader
+    //2D transform = 1D transform on every row , then 1D on every column
+
+    // X[n] = SUM (m = [0...N-1] of x[m] * e^(2*pi*i * m*n / N)
+
+
+    int x = int(gl_GlobalInvocationID.x);
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+
+    if(u_Direction == 1) pixel = pixel.yx;
+    buf[0][x] = imageLoad(hTex, pixel).rg;
+    memoryBarrierShared();
+    barrier();
+
+
+    //stage 3 for loop
+    //
+
+
+    int flag = 0;
+    for (uint stage = 0; stage < LOG_SIZE ; ++stage)
+    {
+        int b = SIZE >> (stage+ 1);
+        int w = b * (x / b);
+        int i = (w + x) % SIZE;
+
+        float a = TWO_PI * float(w) / float(SIZE);
+        vec2 angle = vec2(cos(a) ,sin(a));
+
+        buf[1 - flag][x] = buf [flag][i] + cnm(angle, buf[flag][i + b]);
+
+        flag = 1 - flag;
+        memoryBarrierShared();
+        barrier();
+
+    }
+
+    imageStore(hTex , pixel , vec4(buf[flag][x] , 0.0 , 0.0));
+
 
 }
