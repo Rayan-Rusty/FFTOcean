@@ -2,7 +2,7 @@
 
 #include "Cascade.h"
 #include "rlgl.h"
-#include "external/glad.h"
+
 
 
 static unsigned int LoadComputeShader(const char* path) {
@@ -48,10 +48,13 @@ void OceanScene::Initialize() {
     m_Camera.projection = CAMERA_PERSPECTIVE;
 
     InitComputeShaders();
-
-    m_Cascades.push_back(std::make_unique<Cascade>(250.0f, 0, 0.0f, 9999.0f,
-                                               Vector2{ -1.0f, 0.0f }, m_SpectrumShader.id));
-
+    constexpr Vector2 wind { 0.7f, 0.7f };
+    constexpr float split1 = 0.074f;
+    constexpr float split2 = 0.147f;
+    //                                                          size     seed           low            high                 Direction                     Shader id
+    m_Cascades.push_back(std::make_unique<Cascade>( 256.0f, 0, split2, 9999.0f, Vector2{-1.0f, 0.0f}, m_SpectrumShader.id));
+    m_Cascades.push_back(std::make_unique<Cascade>( 512.0f, 1, split1, split2,  Vector2{1.0f, 1.0f}, m_SpectrumShader.id));
+    m_Cascades.push_back(std::make_unique<Cascade>(1024.0f, 2, 0.0f, split2,  Vector2{-1.0f, 0.0f}, m_SpectrumShader.id));
 
     InitMesh();
 }
@@ -88,6 +91,13 @@ void OceanScene::Draw() const {
     //     { 0, 0, static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight()) },
     //     { 0, 0 }, 0.0f, WHITE);
 
+    for (int i = 0; i < 3; ++i) {
+        rlActiveTextureSlot(1 + i); rlEnableTexture(m_Cascades[i]->GetHeightId());
+        rlActiveTextureSlot(4 + i); rlEnableTexture(m_Cascades[i]->GetDispId());
+        rlActiveTextureSlot(7 + i); rlEnableTexture(m_Cascades[i]->GetSlopeId());
+    }
+    rlActiveTextureSlot(0);
+
     DrawModel(m_Model , Vector3(0.0f, 0.0f, 0.0f), 1, PURPLE);
     //DrawModelWires(m_Model , Vector3(0.0f, 0.0f, 0.0f), 1, BLACK);
 
@@ -108,20 +118,26 @@ void OceanScene::InitMesh() {
     m_OceanShader.locs[SHADER_LOC_MAP_NORMAL]    = GetShaderLocation(m_OceanShader , "slopeTex");
 
 
-    //pointer to my first cascade
-    const Cascade& cascade = *m_Cascades[0];
-    const float patchSize = cascade.GetPatchSize();
+    float patchSizes[3];
+    for (int i = 0; i < 3; ++i) {
+        patchSizes[i] = m_Cascades[i]->GetPatchSize();
 
-    SetShaderValue(m_OceanShader, GetShaderLocation(m_OceanShader, "u_patchSize"), &patchSize, SHADER_UNIFORM_FLOAT);
+        int heightSlot = 1 + i;   // 1, 2, 3
+        int dispSlot   = 4 + i;   // 4, 5, 6
+        int slopeSlot  = 7 + i;   // 7, 8, 9
+
+        SetShaderValue(m_OceanShader, GetShaderLocation(m_OceanShader, TextFormat("heightMaps[%i]", i)), &heightSlot, SHADER_UNIFORM_INT);
+        SetShaderValue(m_OceanShader, GetShaderLocation(m_OceanShader, TextFormat("dispMaps[%i]", i)),   &dispSlot,   SHADER_UNIFORM_INT);
+        SetShaderValue(m_OceanShader, GetShaderLocation(m_OceanShader, TextFormat("slopeMaps[%i]", i)),  &slopeSlot,  SHADER_UNIFORM_INT);
+    }
+
+    SetShaderValue(m_OceanShader, GetShaderLocation(m_OceanShader, "u_patchSizes"), &patchSizes, SHADER_UNIFORM_FLOAT);
 
     Mesh planeMesh { 0 };
     planeMesh = GenMeshPlane(m_MeshSize,m_MeshSize,255,255);
     m_Model = LoadModelFromMesh(planeMesh);
 
     m_Model.materials[0].shader  = m_OceanShader;
-    m_Model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture     = {cascade.GetHeightId()};
-    m_Model.materials[0].maps[MATERIAL_MAP_METALNESS].texture   = {cascade.GetDispId()};
-    m_Model.materials[0].maps[MATERIAL_MAP_NORMAL].texture      = {cascade.GetSlopeId()};
 }
 
 void OceanScene::InitComputeShaders() {

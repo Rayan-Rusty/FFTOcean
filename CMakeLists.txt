@@ -50,3 +50,6 @@ add_custom_command(TARGET FFTOcean POST_BUILD
         ${CMAKE_SOURCE_DIR}/Resources
         $<TARGET_FILE_DIR:FFTOcean>/Resources)
 
+if (MINGW)
+    target_link_options(${PROJECT_NAME} PRIVATE -static)
+endif()

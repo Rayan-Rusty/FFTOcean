@@ -84,7 +84,12 @@ void Cascade::UpdateAssembleCompute(unsigned int program)
     rlSetUniform(rlGetLocationUniform(program, "u_lambda"), &m_Lambda, RL_SHADER_UNIFORM_FLOAT, 1);
     rlComputeShaderDispatch(m_N / 16, m_N / 16, 1);
     rlDisableShader();
+
     glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
+    glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
+    glBindTexture(GL_TEXTURE_2D, m_TextureSlopeId);
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 void Cascade::RunInverseFFT(unsigned int program)

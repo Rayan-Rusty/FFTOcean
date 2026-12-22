@@ -23,10 +23,11 @@ const float specularNormalStrength = 0.5;
 
 
 in float vHeight;
-in vec2  vUV;
+in vec2  vWorldXZ;
 in vec3  fragPosition;
 
-uniform sampler2D slopeTex;
+uniform sampler2D slopeMaps[3];
+uniform float u_patchSizes[3];
 uniform vec3 u_viewPosition;
 
 out vec4 finalColor;
@@ -76,7 +77,11 @@ void main() {
 
     //PBR
     //lambert diffuse
-    vec2 S = texture(slopeTex, vUV).rg;
+    vec2 S = vec2(0.0);
+    for(int i = 0; i < 3; i++)
+            S+= texture(slopeMaps[i] , vWorldXZ / u_patchSizes[i]).rg;
+
+
     vec3 N = ScaleNormal(normalize(vec3(-S.x, 1.0, -S.y)), normalStrength);
     vec3 V = normalize(u_viewPosition - fragPosition);
     vec3 L = normalize(lightDir);

@@ -5,23 +5,25 @@ in vec3 vertexPosition;
 in vec2 vertexTexCoord;
 uniform mat4 mvp;
 
-uniform sampler2D texture0;
-uniform sampler2D dispTex;
-uniform sampler2D slopeTex;
+uniform sampler2D heightMaps[3];
+uniform sampler2D dispMaps[3];
+uniform float u_patchSizes[3];
 
 uniform float u_heightScale;
-uniform float u_patchSize;
 out float vHeight;
-out vec2 vUV;
+out vec2 vWorldXZ;
 out vec3 fragPosition;
 
 
 void main() {
 
-    vec2 uv = vertexPosition.xz / u_patchSize;
-    //sample signed height
-    float h = textureLod(texture0 , uv , 0.0).r;
-    vec2 d = textureLod(dispTex, uv, 0.0 ).rg;
+    float h = 0.0;
+    vec2 d = vec2(0.0);
+    for (int i = 0; i < 3; ++i) {
+        vec2 uv = vertexPosition.xz / u_patchSizes[i];
+        h += textureLod(heightMaps[i], uv, 0.0).r;
+        d += textureLod(dispMaps[i], uv, 0.0).rg;
+    }
 
 
     vec3 pos = vertexPosition;
@@ -30,7 +32,7 @@ void main() {
     pos.y += h * u_heightScale;
 
     vHeight = h;
-    vUV = uv;
+    vWorldXZ = vertexPosition.xz;
     fragPosition = pos;
     gl_Position = mvp * vec4(pos, 1.0);
 

@@ -117,7 +117,7 @@ void main() {
     // D(O)
     //if you want water to go only into 1 direction you max clamp it with
     //0.0
-    float c = dot(normalize(k), normalize(u_windDirection));
+    float c = max(-dot(normalize(k), normalize(u_windDirection)), 0.0);
     float D = c * c;
 
 
