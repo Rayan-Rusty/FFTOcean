@@ -21,7 +21,9 @@ uniform vec2 u_windDirection;
 uniform float u_patchSize;
 //resolution of my grid
 uniform int u_N;
-
+uniform uint u_seed; // different for each cascade
+uniform float u_cutoffLow; // smallest |k| this cascade keeps
+uniform float u_cutoffHigh; // first |k| that belongs to the next one
 
 //hash it scrambles intergers into another integer
 //same input gives the same output so the ocean is always the same
@@ -46,7 +48,7 @@ float rand(inout uint seed)
 //draws two uniform numbersu1 and u2 and applies the box-muller transform
 vec2 gaussianPair(uvec2 id , uint N)
 {
-    uint seed = id.y * N + id.x;
+    uint seed = id.y * N + id.x + u_seed * N * N;
     float u1 = max(rand(seed) , 1e-6);
     float u2 = rand(seed);
     float r = sqrt(-2.0 * log(u1));
@@ -100,7 +102,7 @@ void main() {
     vec2 k = TWO_PI * n / u_patchSize;
     float kLength = length(k);
 
-    if(kLength < 0.001)
+    if(kLength < 0.001 || kLength < u_cutoffLow || kLength >= u_cutoffHigh)
     {
         imageStore(outputHeight, id , vec4(0.0));
         return;

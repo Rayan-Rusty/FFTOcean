@@ -11,6 +11,11 @@ layout(local_size_x = 16, local_size_y = 16) in;
 //we use a image2D instead of the texture sampler which gives us the ability to write to any pixel we want
 layout(rgba32f , binding = 0) uniform readonly image2D h0Tex;
 layout(rgba32f, binding = 1) uniform writeonly image2D outputHeight;
+layout(rgba32f, binding = 2) uniform writeonly image2D outputDisp; // Dx + i * Dz;
+layout(rgba32f, binding = 3) uniform writeonly image2D outputNormal; // dh / dx + i * dh / dz
+
+
+vec2 packC(vec2 a , vec2 b) {return a + vec2(-b.y , b.x);}
 
 
 
@@ -60,6 +65,8 @@ void main() {
     if(kLength < 0.001)
     {
         imageStore(outputHeight, id , vec4(0.0));
+        imageStore(outputDisp, id , vec4(0.0));
+        imageStore(outputNormal, id, vec4(0.0));
         return;
     }
 
@@ -87,5 +94,24 @@ void main() {
     vec2 partner = cnm(h0mkConj, eConj);
     vec2 h = h0kt + partner;
     //imageStore(outputHeight, id, vec4(abs(h)*50.0, 0.0, 1.0));
+
+    //getting the normals as a slope map
+
+    vec2 ih = vec2(-h.y , h.x);
+    vec2 slopeX = ih * k.x;
+    vec2 slopeZ = ih * k.y;
+
+    vec2 slopePacked = vec2(slopeX.x - slopeZ.y , slopeX.y + slopeZ.x);
+
+    //getting displacement
+
+    float kRcp = 1.0 / kLength;
+    vec2 dX = ih * k.x * kRcp;
+    vec2 dY = ih * k.y * kRcp;
+
+
     imageStore(outputHeight, id, vec4(h, 0.0, 0.0));
+    imageStore(outputDisp , id , vec4(packC(dX,dY), 0.0 , 0.0));
+    imageStore(outputNormal , id , vec4(packC(slopeX, slopeZ), 0.0 , 0.0));
+
 }
