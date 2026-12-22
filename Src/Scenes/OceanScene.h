@@ -1,8 +1,13 @@
 #ifndef FFTOCEAN_OCEANSCENE_H
 #define FFTOCEAN_OCEANSCENE_H
+#include <memory>
+#include <vector>
+
 #include "BaseScene.h"
 #include "raylib.h"
 
+
+class Cascade;
 
 class OceanScene : public BaseScene
 {
@@ -17,43 +22,32 @@ public:
     void Update(float dt) override;
     void Draw() const override;
 
-    //=========== compute shader Spectra ===========
-    void InitSpectra();
-    void InitTimeSpectra();
-    void InitInverseFFT();
-
-    void UpdateTimeSpectra(float dt);
-    void UpdateInverseFFT(float dt);
-
-
-    //=========== compute shader Spectra ===========
-
 
 private:
 
-    //=========== variables in spectra ===========
-    float m_WindSpeed                           { 10.0f };
-    float m_Fetch                               { 10000.0f };
-    Vector2 m_WindDir                           { -1.0f, 0.0f };
-    float m_PatchSize                           { 250.0f };
-    int   m_N                                   { m_Width };
 
-    //=========== places of variables in memory ===========
-    //int m_GroupNLoc                     {-1};
-    //=========== places of variables in memory ===========
+    void InitMesh();
+    void InitComputeShaders();
 
-    //=========== Shader ===========
-    Shader       m_SpectrumShader               { 0 };
-    Shader       m_TimeSpectrumShader           { 0 };
-    Shader       m_InverseFFT                   { 0 };
-    //=========== Shader ===========
-    Camera3D     m_Camera                       { 0 };
-    unsigned int m_TextureId                    { 0 };
-    unsigned int m_TextureTimeId                { 0 };
-    unsigned int m_TextureFFtId                 { 0 };
-    int          m_Width                        { 512 };
-    int          m_Height                       { 512 };
-    float m_ElapsedTime                         { 0.0f };
+
+    std::vector<std::unique_ptr<Cascade>> m_Cascades;
+
+    Shader m_SpectrumShader         { 0 };
+    Shader m_TimeSpectrumShader     { 0 };
+    Shader m_InverseFFT             { 0 };
+    Shader m_AssembleCompute        { 0 };
+    Shader m_OceanShader            { 0 };
+
+    Camera3D m_Camera               { 0 };
+    Model    m_Model                { 0 };
+
+    int m_HeightScaleLoc            { -1 };
+    int m_viewPosLoc                { -1 };
+
+    float m_MeshSize                { 250.0f };
+    float m_ElapsedTime             { 0.0f };
+    float m_HeightScaleModel        { 1.0f };
+
 };
 
 

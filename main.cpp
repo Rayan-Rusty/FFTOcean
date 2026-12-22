@@ -17,8 +17,8 @@ int main()
 
     // Initialization
     //--------------------------------------------------------------------------------------
-    constexpr int screenWidth = 512;
-    constexpr int screenHeight = 512;
+    constexpr int screenWidth = 1600;
+    constexpr int screenHeight = 900;
 
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
     SetTraceLogLevel(LOG_ALL);

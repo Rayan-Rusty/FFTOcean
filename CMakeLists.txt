@@ -27,7 +27,9 @@ add_executable(FFTOcean main.cpp
         Src/Scenes/OceanScene.cpp
         Src/Scenes/OceanScene.h
         Src/Tools/Slider.cpp
-        Src/Tools/Slider.h)
+        Src/Tools/Slider.h
+        Src/Scenes/Cascade.cpp
+        Src/Scenes/Cascade.h)
 
 target_include_directories(FFTOcean PRIVATE
         Src
