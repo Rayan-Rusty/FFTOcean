@@ -1,9 +1,6 @@
 
 #include "OceanScene.h"
 #include "raylib.h"
-#include "rlgl.h"
-#include "external/glad.h"
-
 
 
 //------------------------------------------------------------------------------------
@@ -26,8 +23,9 @@ int main()
 
     InitWindow(screenWidth, screenHeight, "raylib Ocean Simulations");
 
-    SetTargetFPS(60);               // Set our game to run at 60 frames-per-second
+    SetTargetFPS(0);                // Set our game to run at 60 frames-per-second
     //--------------------------------------------------------------------------------------
+
 
 
 
@@ -37,6 +35,7 @@ int main()
         {
             scene.Run(GetFrameTime());
         }
+
     }   // scene destructs before CloseWindow, so GPU resources unload with a live context
 
     CloseWindow();

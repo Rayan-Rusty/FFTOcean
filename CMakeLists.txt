@@ -29,7 +29,19 @@ add_executable(FFTOcean main.cpp
         Src/Tools/Slider.cpp
         Src/Tools/Slider.h
         Src/Scenes/Cascade.cpp
-        Src/Scenes/Cascade.h)
+        Src/Scenes/Cascade.h
+        Src/Tools/Utils.cpp
+        Src/Tools/Utils.h
+        Src/Scenes/SceneManager.cpp
+        Src/Scenes/SceneManager.h
+        Src/Scenes/TextureScene.cpp
+        Src/Scenes/TextureScene.h
+        Src/Tools/BenchmarkStats.cpp
+        Src/Tools/BenchmarkStats.h
+        Src/Tools/GpuTimer.cpp
+        Src/Tools/GpuTimer.h
+        Src/Tools/BenchmarkRunner.cpp
+        Src/Tools/BenchmarkRunner.h)
 
 target_include_directories(FFTOcean PRIVATE
         Src
