@@ -11,8 +11,18 @@ layout(local_size_x = 16, local_size_y = 16) in;
 layout(rgba32f, binding = 0) uniform image2D hTex;
 layout(rgba32f, binding = 1) uniform image2D dispTex;
 layout(rgba32f, binding = 2) uniform image2D slopeTex;
+layout(rgba32f, binding = 3) uniform image2D jacTex;    // dDx/dx + i*dDz/dz  (after FFT)
+layout(rgba32f, binding = 4) uniform image2D foamTex; // consistent foam
 
 uniform float u_lambda;
+uniform float u_foamDecay;
+uniform float u_foamBias;
+uniform float u_foamAdd;
+uniform float u_foamThreshold;
+float Saturate(float x)
+{
+    return clamp(x, 0.0, 1.0);
+}
 
 void main() {
     // the FFT output is shifted by half the texture because our k was centered
@@ -23,13 +33,31 @@ void main() {
 
 
     float sgn = ((id.x + id.y) % 2 == 0) ? 1.0 : -1.0;      // checkerboard of +1 / -1
+    vec2 dd = imageLoad(jacTex, id).rg * sgn; // foam texture
+    vec2 hz = imageLoad(hTex,id).rg * sgn;
 
     float   h = imageLoad(hTex, id).r * sgn;
     vec2    d = imageLoad(dispTex , id).rg * sgn;
     vec2    s = imageLoad(slopeTex, id).rg * sgn;
+    //jacobian
+    float   J = (1.0 + u_lambda * dd.x) * (1.0 + u_lambda * dd.y)
+    - u_lambda * u_lambda * hz.y * hz.y;
+
+
+    float foam = imageLoad(foamTex, id).r * exp(-u_foamDecay);
+
+    float biasedJacobian = max(0.0, u_foamBias - J);
+    if (biasedJacobian > u_foamThreshold)
+    foam += u_foamAdd * biasedJacobian;
+
+    foam = Saturate(foam);
+
+
+
+
+    //Store values
     imageStore(hTex, id, vec4(h, 0.0, 0.0, 0.0));     // signed height in .r
     imageStore(dispTex, id , vec4(u_lambda * d , 0.0, 0.0));
     imageStore(slopeTex , id , vec4(s, 0.0 , 0.0));
-
-
+    imageStore(foamTex, id, vec4(foam, 0.0, 0.0, 0.0));
 }
