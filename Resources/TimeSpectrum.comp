@@ -13,25 +13,21 @@ layout(rgba32f , binding = 0) uniform readonly image2D h0Tex;
 layout(rgba32f, binding = 1) uniform writeonly image2D outputHeight;
 layout(rgba32f, binding = 2) uniform writeonly image2D outputDisp; // Dx + i * Dz;
 layout(rgba32f, binding = 3) uniform writeonly image2D outputNormal; // dh / dx + i * dh / dz
-
-
-vec2 packC(vec2 a , vec2 b) {return a + vec2(-b.y , b.x);}
+layout(rgba32f, binding = 4) uniform writeonly image2D outputJac;
 
 
 
 uniform float u_time;
 uniform float u_patchSize;
 uniform int u_N;
+uniform int u_useDisp;
+uniform int u_useNormals;
 
 
 
+vec2 packC(vec2 a, vec2 b) { return a + vec2(-b.y, b.x); }
+vec2 cnm(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
 
-vec2 cnm(vec2 c1 , vec2 c2)
-{
-    vec2 value = vec2(c1.x * c2.x - c1.y * c2.y,
-                c1.x * c2.y + c1.y * c2.x);
-    return value;
-}
 
 void main() {
 
@@ -67,6 +63,7 @@ void main() {
         imageStore(outputHeight, id , vec4(0.0));
         imageStore(outputDisp, id , vec4(0.0));
         imageStore(outputNormal, id, vec4(0.0));
+        imageStore(outputJac, id, vec4(0.0));
         return;
     }
 
@@ -109,9 +106,22 @@ void main() {
     vec2 dX = ih * k.x * kRcp;
     vec2 dY = ih * k.y * kRcp;
 
+    vec2 Dxx = -h * k.x * k.x * kRcp;
+    vec2 Dzz = -h * k.y * k.y * kRcp;
+    vec2 Dzx = -h * k.x * k.y * kRcp;
 
-    imageStore(outputHeight, id, vec4(h, 0.0, 0.0));
-    imageStore(outputDisp , id , vec4(packC(dX,dY), 0.0 , 0.0));
-    imageStore(outputNormal , id , vec4(packC(slopeX, slopeZ), 0.0 , 0.0));
+
+
+    imageStore(outputHeight, id, vec4(packC(h, Dzx), 0.0, 0.0));   // .r = h, .g = dDz/dx after the fft
+    imageStore(outputJac,    id, vec4(packC(Dxx, Dzz), 0.0, 0.0));
+
+    if (u_useDisp != 0) {
+        imageStore(outputDisp , id , vec4(packC(dX,dY), 0.0 , 0.0));
+    }
+    if (u_useNormals != 0)
+    {
+        imageStore(outputNormal , id , vec4(packC(slopeX, slopeZ), 0.0 , 0.0));
+    }
+
 
 }
