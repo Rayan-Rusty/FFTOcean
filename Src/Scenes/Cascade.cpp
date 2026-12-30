@@ -42,6 +42,7 @@ void Cascade::UpdateTimeSpectra(float time, unsigned int program, bool disp, boo
     rlBindImageTexture(m_TextureTimeId,  1, FORMAT, false);
     rlBindImageTexture(m_TextureDispId,  2, FORMAT, false);
     rlBindImageTexture(m_TextureSlopeId, 3, FORMAT, false);
+    rlBindImageTexture(m_TextureJAcId,   4, FORMAT, false);
 
     const int useDisp = disp;
     const int useNormals = normals;
